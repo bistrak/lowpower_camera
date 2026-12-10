@@ -903,3 +903,26 @@ void misc_close(void)
         misc_io_set(SENSOR_POWER_IO, 0);
     }
 }
+
+#include <math.h>
+#include "driver/temperature_sensor.h"
+
+static float s_wakeTemp = NAN;
+
+void misc_read_wake_temperature(void)
+{
+    temperature_sensor_handle_t h = NULL;
+    temperature_sensor_config_t cfg = TEMPERATURE_SENSOR_CONFIG_DEFAULT(-30, 50);
+    if (temperature_sensor_install(&cfg, &h) != ESP_OK) return;
+    if (temperature_sensor_enable(h) == ESP_OK) {
+        float sum = 0, t; int n = 0;
+        for (int i = 0; i < 5; i++) {
+            if (temperature_sensor_get_celsius(h, &t) == ESP_OK) { sum += t; n++; }
+        }
+        if (n) s_wakeTemp = sum / n;
+        temperature_sensor_disable(h);
+    }
+    temperature_sensor_uninstall(h);
+}
+
+float misc_get_wake_temperature(void) { return s_wakeTemp; }
