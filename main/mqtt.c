@@ -3,6 +3,7 @@
  */
 #include <string.h>
 #include <time.h>
+#include <math.h>
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -186,6 +187,13 @@ char *push_build_json_payload(queueNode_t *node)
     cJSON_AddStringToObject(subJson, "fwVersion", device.softVersion);
     cJSON_AddNumberToObject(subJson, "battery", misc_get_battery_voltage_rate());
     cJSON_AddNumberToObject(subJson, "batteryVoltage", misc_get_battery_voltage());
+    {
+        float t = misc_get_wake_temperature();
+        if (!isnan(t)) {
+            cJSON_AddNumberToObject(subJson, "temperature", roundf(t * 10) / 10);
+            cJSON_AddStringToObject(subJson, "temperatureSource", "chip");
+        }
+    }
     cJSON_AddStringToObject(subJson, "snapType", snapType);
     cJSON_AddStringToObject(subJson, "localtime", time_str);
     cJSON_AddStringToObject(subJson, "uploadtime", upload_time_str);
