@@ -488,6 +488,7 @@ static esp_err_t init_queues_and_services(QueueHandle_t *xQueueMqtt, QueueHandle
 
 void app_main(void)
 {
+    misc_read_wake_temperature();
     /* Mount LittleFS and start session log file (truncated each boot) before other init. */
     if (storage_ensure_mounted() == ESP_OK) {
         session_log_init();
