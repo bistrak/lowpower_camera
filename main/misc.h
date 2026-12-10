@@ -97,5 +97,6 @@ void misc_set_flash_duty(int duty);
 }
 #endif
 
-
+float misc_get_wake_temperature(void);
+void  misc_read_wake_temperature(void);
 #endif /* __MISC_H__ */
