@@ -6,7 +6,7 @@
 
 /** Number of boot sessions to keep on LittleFS (session_log_0 = current ... _{N-1} = oldest). */
 #ifndef SESSION_LOG_BOOT_SLOTS
-#define SESSION_LOG_BOOT_SLOTS 5
+#define SESSION_LOG_BOOT_SLOTS 12  /* Byteberry: ~1 денонощие при снимка на 2 часа */
 #endif
 
 #ifdef __cplusplus
@@ -51,6 +51,13 @@ void session_log_detach(void);
  * HTTP GET: send merged logs (oldest boot -> newest) as text/plain attachment (chunked).
  */
 esp_err_t session_log_http_export(httpd_req_t *req);
+
+/**
+ * Byteberry: text of the previous boot sessions (slots N-1 .. 1, older -> newer), at most max_bytes
+ * (the newest part is kept). Caller frees the result. NULL if there is nothing.
+ * The current boot (slot 0) is not included: it is still being written and ends up in the next upload.
+ */
+char *session_log_collect_previous(size_t max_bytes, size_t *out_len);
 
 #ifdef __cplusplus
 }

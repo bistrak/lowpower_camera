@@ -9,6 +9,9 @@
 #include <time.h>
 #include <errno.h>
 #include <unistd.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include "esp_heap_caps.h"
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -332,4 +335,73 @@ reopen:
     }
     xSemaphoreGiveRecursive(s_log_mutex);
     return res;
+}
+
+/* Byteberry: събира предишните сесии за изпращане към платформата заедно със снимката. */
+char *session_log_collect_previous(size_t max_bytes, size_t *out_len)
+{
+    char path[72];
+    struct stat st;
+    size_t sizes[SESSION_LOG_BOOT_SLOTS] = {0};
+    size_t total = 0;
+
+    if (out_len) {
+        *out_len = 0;
+    }
+    for (int slot = SESSION_LOG_BOOT_SLOTS - 1; slot >= 1; slot--) {
+        session_log_build_path(path, sizeof(path), slot);
+        if (stat(path, &st) == 0 && st.st_size > 0) {
+            sizes[slot] = (size_t)st.st_size;
+            total += sizes[slot];
+        }
+    }
+    if (total == 0 || max_bytes == 0) {
+        return NULL;
+    }
+
+    size_t cap = total > max_bytes ? max_bytes : total;
+    size_t skip = total - cap; /* пропускаме най-старото, пазим най-новото */
+    char *out = heap_caps_malloc(cap + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!out) {
+        out = malloc(cap + 1);
+    }
+    if (!out) {
+        return NULL;
+    }
+
+    size_t len = 0;
+    for (int slot = SESSION_LOG_BOOT_SLOTS - 1; slot >= 1 && len < cap; slot--) {
+        if (sizes[slot] == 0) {
+            continue;
+        }
+        if (skip >= sizes[slot]) {
+            skip -= sizes[slot];
+            continue;
+        }
+        session_log_build_path(path, sizeof(path), slot);
+        FILE *rd = fopen(path, "r");
+        if (!rd) {
+            continue;
+        }
+        if (skip > 0) {
+            fseek(rd, (long)skip, SEEK_SET);
+            skip = 0;
+        }
+        size_t n;
+        while (len < cap && (n = fread(out + len, 1, cap - len, rd)) > 0) {
+            len += n;
+        }
+        fclose(rd);
+    }
+    /* cJSON спира на NUL — заменяме случайни нулеви байтове */
+    for (size_t i = 0; i < len; i++) {
+        if (out[i] == '\0') {
+            out[i] = ' ';
+        }
+    }
+    out[len] = '\0';
+    if (out_len) {
+        *out_len = len;
+    }
+    return out;
 }

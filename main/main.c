@@ -43,6 +43,7 @@
 #include "storage.h"
 #include "session_log.h"
 #include "morse_dpp_cli.h"
+#include "remote_ota.h"
 
 #define TAG "-->MAIN"
 
@@ -302,6 +303,13 @@ static modeSel_e handle_deep_sleep_wakeup(snapType_e *snapType)
  */
 static modeSel_e mode_selector(snapType_e *snapType)
 {
+    /* Byteberry: след дистанционно обновяване/връщане рестартът е софтуерен; без това камерата
+       би влязла в режим „настройки“ (точка за достъп). Третираме го като включване. */
+    if (remote_ota_take_fresh_boot()) {
+        ESP_LOGI(TAG, "first boot after remote update/rollback -> schedule mode");
+        return handle_power_on_reset();
+    }
+
     rstReason_e rst = system_restart_reasons();
 
     // Initialize snapType to undefined
@@ -496,6 +504,9 @@ void app_main(void)
 
     // Initialize common components
     common_init();
+
+    /* Byteberry: нова версия „на проба“ — брои събужданията, при нужда връща предишната */
+    remote_ota_boot_guard();
 
     // Determine operating mode and snapshot type
     snapType_e snapType;

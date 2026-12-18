@@ -1,6 +1,11 @@
 /**
  * MQTT Client Implementation
  */
+#include <stdlib.h>
+#include "session_log.h"
+#include "remote_ota.h"
+#include "esp_wifi.h"
+#include "esp_system.h"
 #include <string.h>
 #include <time.h>
 #include <math.h>
@@ -27,6 +32,7 @@
 #define MQTT_PUBLISHED_BIT BIT(4)
 #define MQTT_PUBLISHED_TIMEOUT_MS (20000)
 
+#define BB_LOG_MAX_BYTES (16 * 1024)  /* Byteberry: колко от лога да тръгне със снимката */
 #define TAG "-->MQTT"
 
 typedef struct mdMqtt {
@@ -199,6 +205,30 @@ char *push_build_json_payload(queueNode_t *node)
     cJSON_AddStringToObject(subJson, "uploadtime", upload_time_str);
     cJSON_AddNumberToObject(subJson, "imageSize", picSize + strlen(header));
     cJSON_AddStringToObject(subJson, "image", (char *)g_MQ.sendBuf);
+    /* Byteberry: диагностика — причина за последния старт, сигнал, лог от предишните събуждания */
+    {
+        static const char *rr[] = { "unknown", "poweron", "ext", "sw", "panic", "int_wdt", "task_wdt", "wdt",
+                                    "deepsleep", "brownout", "sdio", "usb", "jtag", "efuse", "pwr_glitch", "cpu_lockup" };
+        int r = (int)esp_reset_reason();
+        cJSON_AddStringToObject(subJson, "resetReason", (r >= 0 && r < (int)(sizeof(rr) / sizeof(rr[0]))) ? rr[r] : "other");
+        wifi_ap_record_t ap;
+        if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
+            cJSON_AddNumberToObject(subJson, "wifiRssi", ap.rssi);
+        }
+        if (remote_ota_status()) {
+            cJSON_AddStringToObject(subJson, "fwStatus", remote_ota_status());
+        }
+        uint8_t pushMode = 0;
+        cfg_get_u8(KEY_PUSH_MODE, &pushMode, 0);
+        if (pushMode == 1) { /* само Webhook — MQTT има ограничение за размера */
+            size_t logLen = 0;
+            char *bbLog = session_log_collect_previous(BB_LOG_MAX_BYTES, &logLen);
+            if (bbLog) {
+                cJSON_AddStringToObject(subJson, "log", bbLog);
+                free(bbLog);
+            }
+        }
+    }
     cJSON_AddNumberToObject(json, "ts", node->pts);
     cJSON_AddItemToObject(json, "values", subJson);
 

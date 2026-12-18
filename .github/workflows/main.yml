@@ -32,7 +32,9 @@ jobs:
         if [ "${{ github.ref_type }}" = "tag" ]; then
           VERSION_TAG="${{ github.ref_name }}"
         else
-          VERSION_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "V1.5")
+          # Byteberry: всяка компилация получава собствена версия (bb + номер на изпълнението),
+          # за да различава платформата версиите при дистанционното обновяване.
+          VERSION_TAG="bb${{ github.run_number }}"
         fi
         echo "version=$VERSION_TAG" >> $GITHUB_OUTPUT
         echo "version_tag=$VERSION_TAG" >> $GITHUB_OUTPUT
