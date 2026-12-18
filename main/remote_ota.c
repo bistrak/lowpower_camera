@@ -18,7 +18,7 @@
 #define TAG "-->ROTA"
 #define NVS_NS "bb_rota"
 
-static char s_url[2048];
+static char s_url[4096];   /* подписаният адрес към S3 е ~1,7 KB, с голям запас */
 static char s_ver[32];
 static bool s_offered;
 static bool s_tried;
@@ -158,7 +158,7 @@ void remote_ota_run_pending(void)
         .crt_bundle_attach = esp_crt_bundle_attach,
         .keep_alive_enable = true,
         .buffer_size = 4096,
-        .buffer_size_tx = 2560, /* дълъг подписан адрес */
+        .buffer_size_tx = 4608, /* заявката съдържа дългия подписан адрес */
     };
     esp_https_ota_config_t cfg = {
         .http_config = &http,

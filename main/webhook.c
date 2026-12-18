@@ -20,7 +20,7 @@
 #define WEBHOOK_TIMEOUT_MS 20000
 
 /* Byteberry: отговорът на платформата (може да съдържа предложение за нов фърмуер) */
-static char s_resp[3072];
+static char s_resp[6144];
 static int s_resp_len;
 
 static esp_err_t webhook_http_event(esp_http_client_event_t *evt)
