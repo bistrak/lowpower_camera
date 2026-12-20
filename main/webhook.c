@@ -15,6 +15,7 @@
 #include "esp_wifi.h"
 #include "esp_timer.h"
 #include "remote_ota.h"
+#include "remote_cfg.h"
 
 #define TAG "-->WEBHOOK"
 #define WEBHOOK_TIMEOUT_MS 20000
@@ -45,6 +46,14 @@ static void webhook_handle_response(void)
     cJSON *root = cJSON_Parse(s_resp);
     if (!root) {
         return;
+    }
+    cJSON *cfg = cJSON_GetObjectItem(root, "config");
+    if (cJSON_IsObject(cfg)) {
+        cJSON *id = cJSON_GetObjectItem(cfg, "id");
+        cJSON *ini = cJSON_GetObjectItem(cfg, "ini");
+        if (cJSON_IsString(id) && cJSON_IsString(ini)) {
+            remote_cfg_offer(id->valuestring, ini->valuestring);
+        }
     }
     cJSON *ota = cJSON_GetObjectItem(root, "ota");
     if (cJSON_IsObject(ota)) {

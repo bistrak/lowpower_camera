@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "session_log.h"
 #include "remote_ota.h"
+#include "remote_cfg.h"
 #include "esp_wifi.h"
 #include "esp_system.h"
 #include <string.h>
@@ -214,6 +215,15 @@ char *push_build_json_payload(queueNode_t *node)
         wifi_ap_record_t ap;
         if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
             cJSON_AddNumberToObject(subJson, "wifiRssi", ap.rssi);
+        }
+        if (remote_cfg_pending()) {
+            cJSON_AddStringToObject(subJson, "cfgPending", remote_cfg_pending());
+        }
+        if (remote_cfg_result()) {
+            cJSON_AddStringToObject(subJson, "cfgResult", remote_cfg_result());
+        }
+        if (remote_cfg_report()) {
+            cJSON_AddStringToObject(subJson, "cfg", remote_cfg_report());
         }
         if (remote_ota_status()) {
             cJSON_AddStringToObject(subJson, "fwStatus", remote_ota_status());

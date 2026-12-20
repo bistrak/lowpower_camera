@@ -19,6 +19,7 @@
 #include "storage.h"
 #include "camera.h"
 #include "remote_ota.h"
+#include "remote_cfg.h"
 
 #define TAG "-->PUSH"
 
@@ -87,6 +88,8 @@ static void push_task(void *arg)
                 } else {
                     ESP_LOGI(TAG, "PUSH SUCCESS");
                     remote_ota_mark_good();
+                    remote_cfg_mark_good();
+                    remote_cfg_run_pending(); /* нови настройки от платформата (важат от следващото събуждане) */
                     /* Byteberry: снимката е предадена; ако платформата предлага нова версия — сега.
                        Възелът се освобождава след това, за да не заспи камерата по време на свалянето. */
                     remote_ota_run_pending();

@@ -44,6 +44,7 @@
 #include "session_log.h"
 #include "morse_dpp_cli.h"
 #include "remote_ota.h"
+#include "remote_cfg.h"
 
 #define TAG "-->MAIN"
 
@@ -507,6 +508,8 @@ void app_main(void)
 
     /* Byteberry: нова версия „на проба“ — брои събужданията, при нужда връща предишната */
     remote_ota_boot_guard();
+    /* Byteberry: дистанционни настройки „на проба“ — при нужда връща старите */
+    remote_cfg_boot_guard();
 
     // Determine operating mode and snapshot type
     snapType_e snapType;
