@@ -45,8 +45,11 @@ static void session_log_write_boot_first_line(void)
     char tbuf[48];
     struct tm lt;
 
-    if (localtime_r(&ts, &lt) != NULL) {
+    if (localtime_r(&ts, &lt) != NULL && lt.tm_year + 1900 >= 2025) {
         strftime(tbuf, sizeof(tbuf), "%Y-%m-%d %H:%M:%S", &lt);
+    } else if (localtime_r(&ts, &lt) != NULL) {
+        strncpy(tbuf, "clock not set yet (power-on)", sizeof(tbuf) - 1);
+        tbuf[sizeof(tbuf) - 1] = '\0';
     } else {
         strncpy(tbuf, "(time error)", sizeof(tbuf) - 1);
         tbuf[sizeof(tbuf) - 1] = '\0';
@@ -76,6 +79,23 @@ static void session_log_rotate_boot_files(void)
     }
 }
 
+static bool s_line_start = true;
+
+/** Byteberry: печат на "2026-12-22 19:15:03 " или "(без час)  " ако часовникът още не е сверен. */
+static void session_log_write_stamp(void)
+{
+    time_t ts = time(NULL);
+    struct tm lt;
+    char tbuf[24];
+    if (localtime_r(&ts, &lt) != NULL && lt.tm_year + 1900 >= 2025) {
+        strftime(tbuf, sizeof(tbuf), "%Y-%m-%d %H:%M:%S ", &lt);
+    } else {
+        strncpy(tbuf, "(no clock)          ", sizeof(tbuf) - 1);
+        tbuf[sizeof(tbuf) - 1] = '\0';
+    }
+    (void)fputs(tbuf, s_log_fp);
+}
+
 static int session_log_vprintf(const char *fmt, va_list args)
 {
     va_list copy;
@@ -87,9 +107,29 @@ static int session_log_vprintf(const char *fmt, va_list args)
 
     if (s_log_fp && s_log_mutex) {
         if (xSemaphoreTakeRecursive(s_log_mutex, portMAX_DELAY) == pdTRUE) {
+            /* Byteberry: дата и час в началото на всеки ред във файла (на UART остава както е). */
+            static char line[320]; /* под мютекса; статичен, за да не товари стека на задачата */
             va_copy(copy, args);
-            (void)vfprintf(s_log_fp, fmt, copy);
+            int n = vsnprintf(line, sizeof(line), fmt, copy);
             va_end(copy);
+            if (n > 0) {
+                size_t len = (size_t)n < sizeof(line) ? (size_t)n : sizeof(line) - 1;
+                size_t pos = 0;
+                while (pos < len) {
+                    if (s_line_start) {
+                        session_log_write_stamp();
+                    }
+                    const char *nl = memchr(line + pos, '\n', len - pos);
+                    size_t chunk = nl ? (size_t)(nl - (line + pos)) + 1 : len - pos;
+                    (void)fwrite(line + pos, 1, chunk, s_log_fp);
+                    s_line_start = (nl != NULL);
+                    pos += chunk;
+                }
+                if ((size_t)n >= sizeof(line)) {
+                    (void)fputs("…\n", s_log_fp);
+                    s_line_start = true;
+                }
+            }
             (void)fflush(s_log_fp);
             xSemaphoreGiveRecursive(s_log_mutex);
         }

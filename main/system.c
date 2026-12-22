@@ -7,6 +7,7 @@
 #include "esp_netif_sntp.h"
 #include "config.h"
 #include "system.h"
+#include "settings_backup.h"
 #include "storage.h"
 #include "wifi.h"
 #include "net_module.h"
@@ -179,6 +180,7 @@ const char *system_get_version()
 void system_reset()
 {
     cfg_user_erase_all();  // Clear all configuration
+    settings_backup_clear(); /* Byteberry: нарочно нулиране — без възстановяване */
     storage_clear_jpg_file(); // Clear jpg files
 }
 

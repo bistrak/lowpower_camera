@@ -798,6 +798,7 @@ esp_err_t cfg_init(void)
     }
     err = nvs_flash_init_partition(NVS_CFG_PARTITION);
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_LOGE(TAG, "settings partition unreadable (%s) -> erased; will restore from backup", esp_err_to_name(err));
         ESP_ERROR_CHECK(nvs_flash_erase_partition(NVS_CFG_PARTITION));
         err = nvs_flash_init_partition(NVS_CFG_PARTITION);
     }

@@ -140,7 +140,11 @@ void remote_cfg_boot_guard(void)
         if (s_pending[0]) {
             uint8_t boots = 0;
             nvs_get_u8(h, "boots", &boots);
-            boots++;
+            /* Byteberry: спад/смяна на батерията не е знак, че новото не работи — не броим */
+            esp_reset_reason_t rr = esp_reset_reason();
+            if (rr != ESP_RST_POWERON && rr != ESP_RST_BROWNOUT) {
+                boots++;
+            }
             ESP_LOGW(TAG, "settings %s not confirmed yet (boot %u of %d)", s_pending, boots, REMOTE_CFG_MAX_UNCONFIRMED_BOOTS);
             if (boots > REMOTE_CFG_MAX_UNCONFIRMED_BOOTS) {
                 char *old_ini = bb_alloc(OLD_MAX + 1);

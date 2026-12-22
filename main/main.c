@@ -45,6 +45,7 @@
 #include "morse_dpp_cli.h"
 #include "remote_ota.h"
 #include "remote_cfg.h"
+#include "settings_backup.h"
 
 #define TAG "-->MAIN"
 
@@ -364,6 +365,8 @@ static void common_init(void)
     debug_open();
     morse_dpp_cli_init();
     cfg_init();
+    /* Byteberry: ако настройките липсват (изтрити/повредени), връщаме ги от резервното копие */
+    settings_backup_restore_if_needed();
     sleep_open();
 }
 

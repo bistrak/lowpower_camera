@@ -44,7 +44,11 @@ void remote_ota_boot_guard(void)
     if (nvs_get_flag(h, "pending")) {
         uint8_t boots = 0;
         nvs_get_u8(h, "boots", &boots);
-        boots++;
+        /* Byteberry: спад/смяна на батерията не е знак, че новото не работи — не броим */
+        esp_reset_reason_t rr = esp_reset_reason();
+        if (rr != ESP_RST_POWERON && rr != ESP_RST_BROWNOUT) {
+            boots++;
+        }
         s_status = "pending";
         ESP_LOGW(TAG, "firmware %s not confirmed yet (boot %u of %d)",
                  esp_app_get_description()->version, boots, REMOTE_OTA_MAX_UNCONFIRMED_BOOTS);
